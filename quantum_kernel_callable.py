@@ -1,20 +1,27 @@
+import numpy as np
 import pandas as pd
+import matplotlib.pyplot as plt
+
 from sklearn.model_selection import train_test_split
-from qiskit_machine_learning.utils import algorithm_globals
+from sklearn.svm import SVC
+
 from qiskit import QuantumCircuit
 from qiskit.circuit.library import ZZFeatureMap
-from cutting_CompUncomp import cutting_CompUncomp
-import numpy as np
 from qiskit.primitives import StatevectorSampler as Sampler
-#from qiskit_machine_learning.state_fidelities import ComputeUncompute
+
+from qiskit_machine_learning.utils import algorithm_globals
 from qiskit_machine_learning.kernels import FidelityQuantumKernel
-from functions.parallelized_fidelity_quantum_kernel import ParallelizedFidelityQuantumKernel
-from sklearn.svm import SVC
-import matplotlib.pyplot as plt
+
+# from qiskit_machine_learning.state_fidelities import ComputeUncompute
+
+from cutting_CompUncomp import cutting_CompUncomp
+from functions.parallelized_fidelity_quantum_kernel import (
+    ParallelizedFidelityQuantumKernel,
+)
 
 
 def dQSVC_script():
-    #seeding
+    # seeding
     algorithm_globals.random_seed = 78910
 
     # File paths
@@ -31,11 +38,12 @@ def dQSVC_script():
     # X_train, X_test, y_train, y_test = train_test_split(features_df, labels, test_size=0.2, random_state=42)
 
     # test partition
-    X_train, X_test, y_train, y_test = train_test_split(features_df, labels, train_size=3, test_size=2, random_state=42)
+    X_train, X_test, y_train, y_test = train_test_split(
+        features_df, labels, train_size=3, test_size=2, random_state=42
+    )
 
     # Print shape of data
     print(X_train.shape, X_test.shape, y_train.shape, y_test.shape)
-
 
     ## Quantum Feature Map
 
@@ -49,7 +57,6 @@ def dQSVC_script():
 
     for i in range(NUM_QUBITS):
         adme_feature_map.h(i)
-
 
     adme_feature_map = adme_feature_map.compose(U_map)
 
@@ -71,10 +78,11 @@ def dQSVC_script():
 
     # Define Quantum Kernel object.
 
-    quantum_kernel = ParallelizedFidelityQuantumKernel(fidelity=fidelity, feature_map=adme_feature_map, max_circuits_per_job=2)
+    quantum_kernel = ParallelizedFidelityQuantumKernel(
+        fidelity=fidelity, feature_map=adme_feature_map, max_circuits_per_job=2
+    )
 
     ## Evaluate Quantum Kernel to get kernel matrix
-
 
     adhoc_matrix_train = quantum_kernel.evaluate(x_vec=X_train)
     adhoc_matrix_test = quantum_kernel.evaluate(x_vec=X_test, y_vec=X_train)
@@ -82,11 +90,19 @@ def dQSVC_script():
     fig, axs = plt.subplots(1, 2, figsize=(10, 5))
 
     axs[0].imshow(
-        np.asmatrix(adhoc_matrix_train), interpolation="nearest", origin="upper", cmap="Blues"
+        np.asmatrix(adhoc_matrix_train),
+        interpolation="nearest",
+        origin="upper",
+        cmap="Blues",
     )
     axs[0].set_title("Ad hoc training kernel matrix")
 
-    axs[1].imshow(np.asmatrix(adhoc_matrix_test), interpolation="nearest", origin="upper", cmap="Reds")
+    axs[1].imshow(
+        np.asmatrix(adhoc_matrix_test),
+        interpolation="nearest",
+        origin="upper",
+        cmap="Reds",
+    )
     axs[1].set_title("Ad hoc testing kernel matrix")
 
     plt.show()
@@ -99,4 +115,6 @@ def dQSVC_script():
 
     adhoc_score_precomputed_kernel = adhoc_svc.score(adhoc_matrix_test, y_test)
 
-    print(f"Precomputed kernel classification test score: {adhoc_score_precomputed_kernel}")
+    print(
+        f"Precomputed kernel classification test score: {adhoc_score_precomputed_kernel}"
+    )

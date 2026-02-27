@@ -1,15 +1,19 @@
-import logging
+import multiprocessing as mp
 
+mp.set_start_method(
+    "fork"
+)  # moved at the top to avoid RuntimeError: context has already been set (caused by other libraries imported)
+
+import logging
 import os
+
+from multiprocessing import Process, freeze_support
 
 from quantum_kernel_callable import dQSVC_script
 
-from multiprocessing import Process, freeze_support
-import multiprocessing as mp
-
 if __name__ == "__main__":
     freeze_support()
-    mp.set_start_method("fork")
+    # mp.set_start_method("fork", force=True)  # or use this instead
     os.environ['"DIAG_PICKLE"'] = "1"
 
     # Set up logging

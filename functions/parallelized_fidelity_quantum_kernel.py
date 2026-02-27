@@ -1,22 +1,21 @@
 from __future__ import annotations
-
 from collections.abc import Sequence
 from typing import List, Tuple
+import io
 
 import numpy as np
+
+from qiskit import qpy
 from qiskit import QuantumCircuit
 from qiskit.primitives import StatevectorSampler as Sampler
-
-# from ..state_fidelities import BaseStateFidelity, ComputeUncompute
-from cutting_CompUncomp import cutting_CompUncomp
 
 # from .base_kernel import BaseKernel
 from qiskit_machine_learning.kernels.fidelity_quantum_kernel import (
     FidelityQuantumKernel,
 )
 
-import io
-from qiskit import qpy
+# from ..state_fidelities import BaseStateFidelity, ComputeUncompute
+from cutting_CompUncomp import cutting_CompUncomp
 
 KernelIndices = List[Tuple[int, int]]
 

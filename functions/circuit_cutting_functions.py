@@ -1,45 +1,57 @@
 from __future__ import annotations
-
 from collections.abc import Sequence, Hashable, Mapping
 from collections import defaultdict
+import logging
 
 import numpy as np
+
+from qiskit.circuit import QuantumCircuit
 from qiskit.quantum_info import PauliList
 from qiskit.primitives import (
     SamplerResult,  # for SamplerV1
     PrimitiveResult,  # for SamplerV2
 )
 
-from qiskit_addon_cutting.utils.observable_grouping import CommutingObservableGroup, ObservableCollection
-#from qiskit_addon_cutting.utils.bitwise import bit_count
-from qiskit_addon_cutting.cutting_decomposition import decompose_observables
-#from qiskit_addon_cutting.cutting_experiments import _get_pauli_indices
-from qiskit_addon_cutting.qpd import WeightType
-from qiskit_addon_cutting.cutting_reconstruction import _process_outcome, _process_outcome_v2
-
-from qiskit.circuit import QuantumCircuit
-
+from qiskit_addon_cutting.utils.observable_grouping import (
+    CommutingObservableGroup,
+    ObservableCollection,
+)
 from qiskit_addon_cutting.utils.iteration import strict_zip
-#from qiskit_addon_cutting.utils.observable_grouping import ObservableCollection, CommutingObservableGroup
+
+# from qiskit_addon_cutting.utils.bitwise import bit_count
+from qiskit_addon_cutting.cutting_decomposition import decompose_observables
+
+# from qiskit_addon_cutting.cutting_experiments import _get_pauli_indices
+from qiskit_addon_cutting.cutting_reconstruction import (
+    _process_outcome,
+    _process_outcome_v2,
+)
+
+# from qiskit_addon_cutting.utils.observable_grouping import ObservableCollection, CommutingObservableGroup
 from qiskit_addon_cutting.qpd import (
+    WeightType,
     QPDBasis,
     SingleQubitQPDGate,
     TwoQubitQPDGate,
     generate_qpd_weights,
     decompose_qpd_instructions,
 )
+from qiskit_addon_cutting.cutting_experiments import (
+    _remove_final_resets,
+    _remove_resets_in_zero_state,
+    _consolidate_resets,
+    _get_bases,
+    _get_mapping_ids_by_partition,
+    _get_bases_by_partition,
+    _append_measurement_circuit,
+    _append_measurement_register,
+)
 
-from qiskit_addon_cutting.cutting_experiments import _remove_final_resets, _remove_resets_in_zero_state, _consolidate_resets, _get_bases, _get_mapping_ids_by_partition, _get_bases_by_partition, _append_measurement_circuit, _append_measurement_register
 
-
-#Set up logging
-import logging
-
-#logging.basicConfig(filename="loop_sizes.log", level=logging.INFO)
+# logging.basicConfig(filename="loop_sizes.log", level=logging.INFO)
 
 
 # Log reconstruction function for loop sizes
-
 def reconstruct_expectation_values(
     results: (
         SamplerResult
@@ -140,7 +152,7 @@ def reconstruct_expectation_values(
                 f"({len(coefficients)}) times the number of mutually commuting "
                 f"subobservable groups ({len(so.groups)}), but it does not."
             )
-        
+
     # log
     logging.info(f"len(coefficients) = {len(coefficients)}")
     logging.info(f"len(subsystem_observables) = {len(subsystem_observables)}")
@@ -148,7 +160,7 @@ def reconstruct_expectation_values(
     loop = 1
     # Reconstruct the expectation values
     for i, coeff in enumerate(coefficients):
-        #log
+        # log
         if loop <= 10:
             logging.info(f"Processing coefficient {i+1}/{len(coefficients)}")
 
@@ -157,10 +169,8 @@ def reconstruct_expectation_values(
             subsystem_expvals = [
                 np.zeros(len(cog.commuting_observables)) for cog in so.groups
             ]
-            #log
-            logging.info(
-                f"label={label} | len(so.groups)={len(so.groups)}"
-            )
+            # log
+            logging.info(f"label={label} | len(so.groups)={len(so.groups)}")
 
             current_result = results_dict[label]
             for k, cog in enumerate(so.groups):
@@ -169,11 +179,13 @@ def reconstruct_expectation_values(
                     # SamplerV1 provides a SamplerResult
                     quasi_probs = current_result.quasi_dists[idx]
 
-                    #log
+                    # log
                     if loop <= 10:
-                        logging.info(f"SamplerResult label={label}, idx={idx}, "
-                                  f"len(quasi_probs)={len(quasi_probs)}")
-                    
+                        logging.info(
+                            f"SamplerResult label={label}, idx={idx}, "
+                            f"len(quasi_probs)={len(quasi_probs)}"
+                        )
+
                     for outcome, quasi_prob in quasi_probs.items():
                         subsystem_expvals[k] += quasi_prob * _process_outcome(
                             cog, outcome
@@ -185,9 +197,10 @@ def reconstruct_expectation_values(
                     qpd_array = data_pub.qpd_measurements.array
                     shots = qpd_array.shape[0]
                     if loop <= 10:
-                        logging.info(f"SamplerResult label={label}, idx={idx}, "
-                                  f"shots={shots}")
-                    
+                        logging.info(
+                            f"SamplerResult label={label}, idx={idx}, " f"shots={shots}"
+                        )
+
                     for j in range(shots):
                         obs_outcomes = int.from_bytes(obs_array[j], "big")
                         qpd_outcomes = int.from_bytes(qpd_array[j], "big")
@@ -205,7 +218,7 @@ def reconstruct_expectation_values(
     return list(expvals)
 
 
-#Modified to log relevant quantities
+# Modified to log relevant quantities
 def generate_cutting_experiments(
     circuits: QuantumCircuit | dict[Hashable, QuantumCircuit],
     observables: PauliList | dict[Hashable, PauliList],
@@ -265,11 +278,11 @@ def generate_cutting_experiments(
 
     if isinstance(observables, dict):
         total_observables = sum(len(v) for v in observables.values())
-        logging.info(f"Total observables: {total_observables} across {len(observables)} partitions")
+        logging.info(
+            f"Total observables: {total_observables} across {len(observables)} partitions"
+        )
     else:
         logging.info(f"Single observable list of length: {len(observables)}")
-
-
 
     if isinstance(circuits, QuantumCircuit) and not isinstance(observables, PauliList):
         raise ValueError(
@@ -331,10 +344,14 @@ def generate_cutting_experiments(
     coefficients: list[tuple[float, WeightType]] = []
     loop = 1
     for z, (map_ids, (redundancy, weight_type)) in enumerate(sorted_samples):
-        #log
-        logging.debug(f"Sample {z+1}/{len(sorted_samples)} | redundancy={redundancy}, weight_type={weight_type}")
+        # log
+        logging.debug(
+            f"Sample {z+1}/{len(sorted_samples)} | redundancy={redundancy}, weight_type={weight_type}"
+        )
         if loop == 1:
-            logging.info(f"Sample {z+1}/{len(sorted_samples)} | redundancy={redundancy}, weight_type={weight_type}")
+            logging.info(
+                f"Sample {z+1}/{len(sorted_samples)} | redundancy={redundancy}, weight_type={weight_type}"
+            )
 
         actual_coeff = np.prod(
             [basis.coeffs[map_id] for basis, map_id in strict_zip(bases, map_ids)]
@@ -343,19 +360,27 @@ def generate_cutting_experiments(
         coefficients.append((sampled_coeff, weight_type))
         map_ids_tmp = map_ids
         for label, so in subsystem_observables.items():
-            #log
-            logging.debug(f"Partition label: {label} | Number of observable groups: {len(so.groups)}")
+            # log
+            logging.debug(
+                f"Partition label: {label} | Number of observable groups: {len(so.groups)}"
+            )
             if loop == 1:
-                logging.info(f"Partition label: {label} | Number of observable groups: {len(so.groups)}")
+                logging.info(
+                    f"Partition label: {label} | Number of observable groups: {len(so.groups)}"
+                )
             loop += 1
             subcircuit = subcircuit_dict[label]
             if is_separated:
                 map_ids_tmp = tuple(map_ids[j] for j in subcirc_map_ids[label])
             for j, cog in enumerate(so.groups):
-                #log
-                logging.debug(f"Group {j+1}/{len(so.groups)} — Adding measurement and decomposition")
+                # log
+                logging.debug(
+                    f"Group {j+1}/{len(so.groups)} — Adding measurement and decomposition"
+                )
                 if loop == 2:
-                    logging.info(f"Group {j+1}/{len(so.groups)} — Adding measurement and decomposition")
+                    logging.info(
+                        f"Group {j+1}/{len(so.groups)} — Adding measurement and decomposition"
+                    )
                 loop += 1
 
                 new_qc = _append_measurement_register(subcircuit, cog)
@@ -366,10 +391,10 @@ def generate_cutting_experiments(
                 subexperiments_dict[label].append(new_qc)
         loop += 1
 
-    #log
+    # log
     logging.info(f"Total number of generated coefficients: {len(coefficients)}")
 
-    #log
+    # log
     for label, experiments in subexperiments_dict.items():
         logging.info(f"Partition {label} generated {len(experiments)} subexperiments")
 
