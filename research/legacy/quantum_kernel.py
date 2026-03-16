@@ -1,17 +1,26 @@
 ## import statements
 import pandas as pd
+from pathlib import Path
+import sys
 from sklearn.model_selection import train_test_split
 from qiskit_machine_learning.utils import algorithm_globals
 from qiskit import QuantumCircuit
 from qiskit.circuit.library import ZZFeatureMap
-from cutting_CompUncomp import cutting_CompUncomp
 import numpy as np
 from qiskit.primitives import StatevectorSampler as Sampler
 #from qiskit_machine_learning.state_fidelities import ComputeUncompute
 from qiskit_machine_learning.kernels import FidelityQuantumKernel
-from functions.parallelized_fidelity_quantum_kernel import ParallelizedFidelityQuantumKernel
 from sklearn.svm import SVC
 import matplotlib.pyplot as plt
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+SRC_DIR = REPO_ROOT / "src"
+
+if str(SRC_DIR) not in sys.path:
+    sys.path.insert(0, str(SRC_DIR))
+
+from dqsvc.kernels import ParallelizedFidelityQuantumKernel
+from dqsvc.state_fidelities import CuttingComputeUncompute
 
 #Used for testing kernel matrix calculation for now
 
@@ -28,7 +37,7 @@ os.environ['"DIAG_PICKLE"'] = "1"
 #set_loky_pickler("cloudpickle")        # or "cloudpickle"
 
 logging.basicConfig(
-    filename="analysis_loop_sizes.log",  # Or any desired name
+    filename=REPO_ROOT / "results" / "logs" / "analysis_loop_sizes.log",
     level=logging.INFO,
     format="%(asctime)s - %(levelname)s - %(message)s",
     filemode="w"  # Overwrite each run; use "a" to append instead
@@ -43,8 +52,8 @@ logging.info("=== Starting full execution ===")
 algorithm_globals.random_seed = 78910
 
 # File paths
-features_file = "carc_16comp_x.csv"
-labels_file = "carc_16comp_y.csv"
+features_file = REPO_ROOT / "datasets" / "CARC" / "carc_16comp_x.csv"
+labels_file = REPO_ROOT / "datasets" / "CARC" / "carc_16comp_y.csv"
 
 # Load the data
 features_df = pd.read_csv(features_file).iloc[:, :4]
@@ -92,7 +101,7 @@ print(f'Manual kernel parameters: {adme_feature_map.parameters}')
 # Cutting ComputeUncompute
 
 sampler = Sampler()
-fidelity = cutting_CompUncomp(sampler=sampler)
+fidelity = CuttingComputeUncompute(sampler=sampler)
 
 # Define Quantum Kernel object.
 
@@ -125,6 +134,5 @@ adhoc_svc.fit(adhoc_matrix_train, y_train)
 adhoc_score_precomputed_kernel = adhoc_svc.score(adhoc_matrix_test, y_test)
 
 print(f"Precomputed kernel classification test score: {adhoc_score_precomputed_kernel}")
-
 
 

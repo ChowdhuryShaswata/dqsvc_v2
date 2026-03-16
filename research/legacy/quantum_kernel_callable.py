@@ -1,6 +1,8 @@
 import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
+from pathlib import Path
+import sys
 
 from sklearn.model_selection import train_test_split
 from sklearn.svm import SVC
@@ -14,10 +16,14 @@ from qiskit_machine_learning.kernels import FidelityQuantumKernel
 
 # from qiskit_machine_learning.state_fidelities import ComputeUncompute
 
-from cutting_CompUncomp import cutting_CompUncomp
-from functions.parallelized_fidelity_quantum_kernel import (
-    ParallelizedFidelityQuantumKernel,
-)
+REPO_ROOT = Path(__file__).resolve().parents[2]
+SRC_DIR = REPO_ROOT / "src"
+
+if str(SRC_DIR) not in sys.path:
+    sys.path.insert(0, str(SRC_DIR))
+
+from dqsvc.kernels import ParallelizedFidelityQuantumKernel
+from dqsvc.state_fidelities import CuttingComputeUncompute
 
 
 def dQSVC_script():
@@ -25,8 +31,8 @@ def dQSVC_script():
     algorithm_globals.random_seed = 78910
 
     # File paths
-    features_file = "carc_16comp_x.csv"
-    labels_file = "carc_16comp_y.csv"
+    features_file = REPO_ROOT / "datasets" / "CARC" / "carc_16comp_x.csv"
+    labels_file = REPO_ROOT / "datasets" / "CARC" / "carc_16comp_y.csv"
 
     # Load the data
     features_df = pd.read_csv(features_file).iloc[:, :4]
@@ -74,7 +80,7 @@ def dQSVC_script():
     # Cutting ComputeUncompute
 
     sampler = Sampler()
-    fidelity = cutting_CompUncomp(sampler=sampler)
+    fidelity = CuttingComputeUncompute(sampler=sampler)
 
     # Define Quantum Kernel object.
 

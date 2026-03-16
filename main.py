@@ -1,29 +1,15 @@
-import multiprocessing as mp
+from pathlib import Path
+import sys
 
-mp.set_start_method(
-    "fork"
-)  # moved at the top to avoid RuntimeError: context has already been set (caused by other libraries imported)
 
-import logging
-import os
+REPO_ROOT = Path(__file__).resolve().parent
+SRC_DIR = REPO_ROOT / "src"
 
-from multiprocessing import Process, freeze_support
+if str(SRC_DIR) not in sys.path:
+    sys.path.insert(0, str(SRC_DIR))
 
-from quantum_kernel_callable import dQSVC_script
+from dqsvc.cli import main
+
 
 if __name__ == "__main__":
-    freeze_support()
-    # mp.set_start_method("fork", force=True)  # or use this instead
-    os.environ['"DIAG_PICKLE"'] = "1"
-
-    # Set up logging
-
-    logging.basicConfig(
-        filename="analysis_loop_sizes.log",  # Or any desired name
-        level=logging.INFO,
-        format="%(asctime)s - %(levelname)s - %(message)s",
-        filemode="w",  # Overwrite each run; use "a" to append instead
-    )
-
-    # Run dQSVC function
-    dQSVC_script()
+    raise SystemExit(main())
