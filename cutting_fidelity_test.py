@@ -1,8 +1,10 @@
 import numpy as np
+
 # calculating fidelity between two states using the kernel
 from qiskit_aer import AerSimulator
-#from qiskit.primitives import Sampler
-from cutting_CompUncomp import cutting_CompUncomp
+
+# from qiskit.primitives import Sampler
+from functions.cutting_CompUncomp import cutting_CompUncomp
 from qiskit_machine_learning.state_fidelities import ComputeUncompute
 
 from qiskit.circuit.library import ZZFeatureMap
@@ -21,14 +23,11 @@ algorithm_globals.random_seed = 12345
 
 NUM_QUBITS = 4
 
-dataset = np.array([
-    np.random.rand(NUM_QUBITS),
-    np.random.rand(NUM_QUBITS)
-])
+dataset = np.array([np.random.rand(NUM_QUBITS), np.random.rand(NUM_QUBITS)])
 print(dataset)
 
-#generate circuit
- 
+# generate circuit
+
 manual_kernel = QuantumCircuit(NUM_QUBITS)
 
 U_map = ZZFeatureMap(feature_dimension=NUM_QUBITS, reps=2, entanglement="linear")
@@ -41,7 +40,7 @@ manual_kernel = manual_kernel.compose(U_map)
 
 manual_kernel = manual_kernel.decompose()
 
-print(f'Manual kernel parameters: {manual_kernel.parameters}')
+print(f"Manual kernel parameters: {manual_kernel.parameters}")
 manual_kernel.draw("mpl")
 
 fidelity_computer = cutting_CompUncomp(sampler=Sampler())
@@ -54,10 +53,7 @@ print(len(operator.paulis))
 
 
 fidelities = fidelity_computer._run(
-    [manual_kernel],
-    [manual_kernel],
-    dataset[0],
-    dataset[1]
+    [manual_kernel], [manual_kernel], dataset[0], dataset[1]
 )
 
 print(fidelities)

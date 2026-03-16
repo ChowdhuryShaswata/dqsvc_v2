@@ -9,7 +9,7 @@ import os
 
 from multiprocessing import Process, freeze_support
 
-from quantum_kernel_callable import dQSVC_script
+from source.quantum_kernel_callable import dQSVC_script
 
 if __name__ == "__main__":
     freeze_support()

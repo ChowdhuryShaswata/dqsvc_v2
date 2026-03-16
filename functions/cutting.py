@@ -33,8 +33,9 @@ from .qpd import (
 from .cutting_decomposition import decompose_observables
 
 
-
 [docs]
+
+
 def generate_cutting_experiments(
     circuits: QuantumCircuit | dict[Hashable, QuantumCircuit],
     observables: PauliList | dict[Hashable, PauliList],
@@ -84,7 +85,7 @@ def generate_cutting_experiments(
             to the same cut.
         ValueError: :class:`SingleQubitQPDGate` instances are not allowed in unseparated circuits.
     """
-    #Input Validation
+    # Input Validation
     if isinstance(circuits, QuantumCircuit) and not isinstance(observables, PauliList):
         raise ValueError(
             "If the input circuits is a QuantumCircuit, the observables must be a PauliList."
@@ -95,7 +96,7 @@ def generate_cutting_experiments(
         )
     if not num_samples >= 1:
         raise ValueError("num_samples must be at least 1.")
-    
+
     ## Circuit Breakdown
 
     # Retrieving the unique bases, QPD gates, and decomposed observables is slightly different
@@ -143,7 +144,6 @@ def generate_cutting_experiments(
     # Sort samples in descending order of frequency
     sorted_samples = sorted(random_samples.items(), key=lambda x: x[1][0], reverse=True)
 
-
     ## Subexperiment generation
 
     # Generate the output experiments and their respective coefficients
@@ -168,7 +168,6 @@ def generate_cutting_experiments(
                 _append_measurement_circuit(new_qc, cog, inplace=True)
                 subexperiments_dict[label].append(new_qc)
 
-
     ## Postprocessing
 
     # Remove initial and final resets from the subexperiments.  This will
@@ -189,15 +188,13 @@ def generate_cutting_experiments(
     )
 
     ## Output formatting
-    
+
     assert isinstance(subexperiments_out, dict)
     if isinstance(circuits, QuantumCircuit):
         assert len(subexperiments_out.keys()) == 1
         subexperiments_out = list(subexperiments_dict.values())[0]
 
     return subexperiments_out, coefficients
-
-
 
 
 def _get_mapping_ids_by_partition(

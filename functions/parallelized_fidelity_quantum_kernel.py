@@ -15,7 +15,7 @@ from qiskit_machine_learning.kernels.fidelity_quantum_kernel import (
 )
 
 # from ..state_fidelities import BaseStateFidelity, ComputeUncompute
-from cutting_CompUncomp import cutting_CompUncomp
+from functions.cutting_CompUncomp import cutting_CompUncomp
 
 KernelIndices = List[Tuple[int, int]]
 

@@ -14,7 +14,7 @@ from qiskit_machine_learning.kernels import FidelityQuantumKernel
 
 # from qiskit_machine_learning.state_fidelities import ComputeUncompute
 
-from cutting_CompUncomp import cutting_CompUncomp
+from functions.cutting_CompUncomp import cutting_CompUncomp
 from functions.parallelized_fidelity_quantum_kernel import (
     ParallelizedFidelityQuantumKernel,
 )

@@ -18,10 +18,9 @@ pip install -r requirements.txt
 
 ## How to Use
 
-Run the `main.py` script to ...
-
-
-Explain the rest
+The `main.py` script runs and calls the distributed QSVC script in its current form with logging and parallelization support.
+The distributed QSVC script function can be found under `source/quantum_kernel_callable.py`. Instructions for modifying the data source, number of training and test points, and number of features are provided in that file.
+Execution mode (cutting, logging, monolithic), can be set under `functions/cutting_CompUncomp` by switching between the function import modes. Circuit generation and reconstruction can be treated separately.
 
 
 
